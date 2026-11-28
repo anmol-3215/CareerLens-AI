@@ -1,0 +1,14 @@
+[project]
+name = "careerlens-ai"
+version = "0.1.0"
+description = "Smart ATS Resume Analyzer & Job Matching Portal for SIH"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "streamlit>=1.38.0",
+    "google-genai>=1.0.0",
+    "pymupdf>=1.24.0",
+    "python-dotenv>=1.0.0",
+    "apify-client>=1.8.0",
+]
+

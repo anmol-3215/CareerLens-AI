@@ -1,6 +1,5 @@
 """
 CareerLens AI — Premium AI Career Development Platform
-Smart India Hackathon (SIH) — KMCLU
 Built with Streamlit, Google Gemini AI, PyMuPDF, and Apify
 """
 

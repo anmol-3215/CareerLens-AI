@@ -324,31 +324,40 @@ class JobSearchService:
 
         try:
             run_input = {
-                "queries": f"{query} jobs in {location or 'India'}",
-                "maxItems": 5,
+                "query": query,
+                "location": location or "India",
+                "num_results": 5,
+                "max_pagination": 1,
             }
-            # Run the actor and wait for it to finish (short timeout)
-            run = self.apify_client.actor("daniels/google-jobs-scraper").call(run_input=run_input, timeout_secs=10)
-            items = list(self.apify_client.dataset(run["defaultDatasetId"]).iterate_items())
+            # Run the actor and wait for it to finish
+            run = self.apify_client.actor("johnvc/Google-Jobs-Scraper").call(run_input=run_input)
+            # apify-client 3 returns a model here; older versions return a dict.
+            dataset_id = run["defaultDatasetId"] if isinstance(run, dict) else getattr(run, "default_dataset_id", None)
+            if not dataset_id:
+                return []
+            items = list(self.apify_client.dataset(dataset_id).iterate_items())
             
             listings: List[JobListing] = []
             for idx, item in enumerate(items):
                 title = item.get("title", query.title())
-                company = item.get("companyName", "Unknown company")
-                listed_location = item.get("location", location or "India")
+                company = item.get("company_name") or "Unknown company"
+                listed_location = item.get("location") or location or "India"
+                extensions = item.get("detected_extensions") or {}
+                apply_options = item.get("apply_options") or []
                 listings.append(JobListing(
                     id=f"apify-{hashlib.sha1(f'{title}|{company}|{listed_location}'.encode('utf-8')).hexdigest()[:12]}",
                     title=title,
                     company=company,
                     location=listed_location,
-                    employment_type=item.get("scheduleType", "Full-time"),
+                    employment_type=extensions.get("schedule_type", "Full-time"),
                     experience_level="Mid",
-                    salary_range=item.get("salary", "Competitive"),
-                    posted_date=item.get("postedAt", "Recently"),
+                    salary_range=extensions.get("salary", "Competitive"),
+                    posted_date=extensions.get("posted_at", "Recently"),
                     description=(item.get("description") or "")[:400],
                     requirements=["Refer to original listing"],
                     skills=[s.strip().lower() for s in query.split() if len(s.strip()) > 2],
-                    apply_url=item.get("applyUrl") or item.get("jobUrl", "https://google.com"),
+                    apply_url=(apply_options[0].get("link") if apply_options else None)
+                    or item.get("share_link", "https://google.com"),
                     source="Google Jobs (Live via Apify)"
                 ))
             return listings
